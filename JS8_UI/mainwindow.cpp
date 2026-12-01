@@ -7,6 +7,7 @@
 
 
 #include "mainwindow.h"
+#include "JS8_Main/MessageEncryption.h"
 #include "OpsDialog.h"
 #include "AckDialog.h"
 
@@ -2613,8 +2614,8 @@ void UI_Constructor::startTx() {
     if (!m_auto)
         auto_tx_mode(true);
 
-    // disallow editing of the text while transmitting
-    // ui->extFreeTextMsgEdit->setReadOnly(true);
+    // Encrypted messages are one envelope; typeahead would split that envelope.
+    ui->extFreeTextMsgEdit->setReadOnly(m_config.message_encryption_enabled());
     update_dynamic_property(ui->extFreeTextMsgEdit, "transmitting", true);
 
     // update the tx button display
@@ -3218,7 +3219,30 @@ QString UI_Constructor::createMessageTransmitQueue(QString const &text,
         resetMessageTransmitQueue();
     }
 
-    auto frames = buildMessageFrames(text, isData, pDisableTypeahead);
+    QString messageText = text;
+    if (m_txFrameCountSent == 0 && m_config.message_encryption_enabled() &&
+        !text.trimmed().startsWith(QStringLiteral("OPS "), Qt::CaseInsensitive) &&
+        !Varicode::isAckText(text) && !Varicode::isCommandText(text) &&
+        !text.contains(QStringLiteral("ENC1:"))) {
+        QString plaintext = text;
+        QString const mycall = m_config.my_callsign();
+        if (plaintext.startsWith(mycall + QStringLiteral(":")) ||
+            plaintext.startsWith(mycall + QStringLiteral(" "))) {
+            plaintext = Varicode::lstrip(plaintext.mid(mycall.size() + 1));
+        }
+
+        QString encrypted;
+        if (!MessageEncryption::encrypt(
+                plaintext, m_config.message_encryption_key(), &encrypted)) {
+            JS8MessageBox::warning_message(
+                this, tr("Encryption failed"),
+                tr("The message was not queued. Check the AES-256 key."));
+            return {};
+        }
+        messageText = encrypted;
+    }
+
+    auto frames = buildMessageFrames(messageText, isData, pDisableTypeahead);
 
     QStringList lines;
     foreach (auto frame, frames) {
@@ -3347,7 +3371,8 @@ bool UI_Constructor::prepareNextMessageFrame() {
 
     // typeahead
     bool shouldDisableTypeahead = false;
-    if (ui->extFreeTextMsgEdit->isDirty() &&
+    if ((!m_config.message_encryption_enabled() || m_txFrameCountSent == 0) &&
+        ui->extFreeTextMsgEdit->isDirty() &&
         !ui->extFreeTextMsgEdit->isEmpty()) {
         // block edit events while computing next frame
         QString newText;

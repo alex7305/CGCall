@@ -192,6 +192,8 @@ class Varicode {
     static QString packAckFrame(QString const &to, QString const &from, bool over);
     static bool unpackAckFrame(QString const &text, QString *to, QString *from, bool *over);
     static bool isAckText(QString const &text);
+    /** Returns true when text contains a recognized directed-command token. */
+    static bool isCommandText(QString const &text);
     static QString packAckText(QString const &text, QString const &mycall);
 
     static QString packDataMessage(QString const &text, int *n);

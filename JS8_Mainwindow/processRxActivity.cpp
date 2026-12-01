@@ -6,6 +6,7 @@
  */
 
 #include "JS8_UI/mainwindow.h"
+#include "JS8_Main/MessageEncryption.h"
 
 void UI_Constructor::processRxActivity() {
     if (m_rxActivityQueue.isEmpty()) {
@@ -114,6 +115,37 @@ void UI_Constructor::processRxActivity() {
         bool isFirst =
             (d.bits & Varicode::JS8CallFirst) == Varicode::JS8CallFirst;
         bool isLast = (d.bits & Varicode::JS8CallLast) == Varicode::JS8CallLast;
+
+        bool encryptedMessage = false;
+        if (isFirst) {
+            if (d.text.contains(QStringLiteral("ENC1:"))) {
+                m_encryptedRxBuffers.insert(d.offset, d.text);
+                encryptedMessage = true;
+            } else {
+                m_encryptedRxBuffers.remove(d.offset);
+            }
+        } else if (m_encryptedRxBuffers.contains(d.offset)) {
+            m_encryptedRxBuffers[d.offset].append(d.text);
+            encryptedMessage = true;
+        }
+
+        if (encryptedMessage) {
+            if (!isLast) {
+                continue;
+            }
+
+            QString completeMessage = m_encryptedRxBuffers.take(d.offset);
+            int const marker = completeMessage.indexOf(QStringLiteral("ENC1:"));
+            QString plaintext;
+            if (marker >= 0 && m_config.message_encryption_enabled() &&
+                MessageEncryption::decrypt(
+                    completeMessage.mid(marker),
+                    m_config.message_encryption_key(), &plaintext)) {
+                d.text = completeMessage.left(marker) + plaintext;
+            } else {
+                d.text = completeMessage;
+            }
+        }
 
         // if we're the last message, let's display our EOT character
         if (isLast) {

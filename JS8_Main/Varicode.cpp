@@ -1582,6 +1582,16 @@ bool Varicode::isAckText(QString const &text) {
     return re.match(text).hasMatch();
 }
 
+bool Varicode::isCommandText(QString const &text) {
+    for (auto const &command : directed_cmds.keys()) {
+        if (!command.trimmed().isEmpty() && command != QStringLiteral("?") &&
+            text.contains(command, Qt::CaseInsensitive)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 QString Varicode::packAckText(QString const &text, QString const &mycall) {
     static QRegularExpression const re(
         R"(^\s*ACK\s+(\d{5}|@S\d{1,3})\s+(OVER|OUT)\s*$)",
