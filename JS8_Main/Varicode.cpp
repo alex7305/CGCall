@@ -1592,6 +1592,16 @@ bool Varicode::isAckText(QString const &text) {
     return re.match(text).hasMatch();
 }
 
+bool Varicode::isCommandText(QString const &text) {
+    for (auto const &command : directed_cmds.keys()) {
+        if (!command.trimmed().isEmpty() && command != QStringLiteral("?") &&
+            text.contains(command, Qt::CaseInsensitive)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 QString Varicode::packAckText(QString const &text, QString const &mycall) {
     // ACK <to> [OPS | WTR <1|2|BOTH> | TEXT <msg#>] <OVER|OUT>
     // (the type defaults to OPS)
