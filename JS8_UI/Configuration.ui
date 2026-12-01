@@ -4334,7 +4334,7 @@ Click, SHIFT+Click and, CRTL+Click to select items</string>
        <item>
         <widget class="QLabel" name="encryption_info_label">
          <property name="text">
-          <string>Proof of concept: AES-256-CTR encrypts ordinary free-text messages only. OPS and ACK templates remain unchanged. Enter the same 256-bit key at both stations. The key is held in memory and is not saved. CTR does not detect message corruption or tampering.</string>
+          <string>MK-II LAB-ONLY MODE: all application messages, including free text, OPS, and ACK, are encrypted automatically with AES-256-CTR. No encryption marker or IV is transmitted. Enter the same 256-bit key at both stations. The key is held in memory and is not saved. WARNING: this test build uses a fixed IV, which reuses the CTR keystream and can expose message contents. Do not use for operational or sensitive communications. CTR does not authenticate messages or detect tampering.</string>
          </property>
          <property name="wordWrap">
           <bool>true</bool>
@@ -4344,7 +4344,7 @@ Click, SHIFT+Click and, CRTL+Click to select items</string>
        <item>
         <widget class="QCheckBox" name="encryption_enabled_check_box">
          <property name="text">
-          <string>Enable automatic AES-256-CTR encryption and decryption</string>
+          <string>Automatic AES-256-CTR encryption is always enabled</string>
          </property>
         </widget>
        </item>
