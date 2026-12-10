@@ -1,3 +1,4 @@
+
 name: CI Build for Windows 11 amd64
 run-name: ${{ github.event.pull_request.title || github.ref_name }} CI Build for Windows 11
 
@@ -28,6 +29,14 @@ jobs:
       with:
         fetch-depth: 0
 
+    - name: Install OpenSSL
+      uses: msys2/setup-msys2@v2
+      id: msys2
+      with:
+        msystem: UCRT64
+        update: true
+        install: mingw-w64-ucrt-x86_64-openssl
+
     - name: Setup Vulkan SDK
       uses: humbletim/setup-vulkan-sdk@c25f41106918cde0bf347e6f201277392b3a9e9d
       with:
@@ -38,8 +47,7 @@ jobs:
     - name: Setup llvm-mingw toolchain
       shell: pwsh
       run: |
-        # Pinned to llvm-mingw 20231128 (LLVM/clang 17.0.6) to match the
-        # toolchain bundled with Qt Creator. Bump deliberately, not silently.
+        # Pinned to llvm-mingw 20231128 (LLVM/clang 17.0.6)
         curl -L -o llvm-mingw.zip "https://github.com/mstorsjo/llvm-mingw/releases/download/20231128/llvm-mingw-20231128-ucrt-x86_64.zip"
         Expand-Archive llvm-mingw.zip -DestinationPath .
         $extracted = Get-ChildItem -Directory -Filter "llvm-mingw-*" | Select-Object -First 1
@@ -76,18 +84,23 @@ jobs:
         cd build
         $env:Path = "$env:GITHUB_WORKSPACE\js8lib\bin;$env:Path"
         $workspace = $env:GITHUB_WORKSPACE
+        $opensslRoot = "${{ steps.msys2.outputs.msys2-location }}\ucrt64"
+
         cmake -G "Ninja" `
           -DCMAKE_BUILD_TYPE=Release `
           -DCMAKE_C_COMPILER=x86_64-w64-mingw32-clang `
           -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-clang++ `
           -DCMAKE_RC_COMPILER=x86_64-w64-mingw32-windres `
           -DQt6_DIR="$workspace/qt612/lib/cmake/Qt6" `
+          -DOPENSSL_ROOT_DIR="$opensslRoot" `
+          -DOPENSSL_INCLUDE_DIR="$opensslRoot/include" `
+          -DOPENSSL_CRYPTO_LIBRARY="$opensslRoot/lib/libcrypto.dll.a" `
           -DCMAKE_PREFIX_PATH="$workspace/qt612;$workspace/js8lib/boost-1.88;$workspace/js8lib/hamlib-4.7.2;$workspace/js8lib/fftw3;$workspace/js8lib/libusb-1.0.29" ..
 
     - name: Extract version
       shell: pwsh
       run: |
-        $ver     = (Get-Content build/CMakeCache.txt | Select-String "CMAKE_PROJECT_VERSION:STATIC=(.+)").Matches[0].Groups[1].Value.Trim()
+        $ver = (Get-Content build/CMakeCache.txt | Select-String "CMAKE_PROJECT_VERSION:STATIC=(.+)").Matches[0].Groups[1].Value.Trim()
         $gitHash = (git rev-parse --short HEAD).Trim()
 
         if ($ver -eq "0.0.0") {
@@ -113,8 +126,12 @@ jobs:
         cp $env:GITHUB_WORKSPACE\js8lib\dll\*.dll JS8Call\
         cp $env:GITHUB_WORKSPACE\LICENSE JS8Call\
 
-        # js8lib's libc++.dll / libunwind.dll came from Qt 6.9.3's bundled toolchain,
-        # not the llvm-mingw build used to compile JS8Call here.
+        # Copy OpenSSL runtime DLLs
+        $opensslRoot = "${{ steps.msys2.outputs.msys2-location }}\ucrt64"
+        cp "$opensslRoot\bin\libcrypto-*-x64.dll" JS8Call\
+        cp "$opensslRoot\bin\libssl-*-x64.dll" JS8Call\
+
+        # Copy llvm runtime DLLs
         $mingwRuntimeDir = "$env:GITHUB_WORKSPACE\llvm-mingw\x86_64-w64-mingw32\bin"
         foreach ($dll in @("libc++.dll", "libunwind.dll")) {
           $src = Join-Path $mingwRuntimeDir $dll
