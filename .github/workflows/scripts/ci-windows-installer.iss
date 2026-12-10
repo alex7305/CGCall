@@ -10,7 +10,7 @@
 #endif
 #pragma message "RepoRoot is: " + RepoRoot
 #define MyAppPublisher "JS8Call-improved"
-#define MyAppURL "https://www.js8call.com/"
+#define MyAppExeName "CGCall.exe"
 #define MyAppExeName "JS8Call.exe"
 
 [Setup]
