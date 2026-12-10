@@ -12,6 +12,7 @@
 #define MyAppPublisher "JS8Call-improved"
 #define MyAppExeName "CGCall.exe"
 #define MyAppExeName "JS8Call.exe"
+#define MyAppURL "https://github.com/alex7305/CGCall"
 
 [Setup]
 AppId={{B5281957-28FD-4BAE-8D06-FC59898D850E}
