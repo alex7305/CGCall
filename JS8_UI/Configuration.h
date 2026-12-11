@@ -86,10 +86,6 @@ class Configuration final : public QObject {
     QAudioDevice const &notification_audio_output_device() const;
 
     bool notifications_enabled() const;
-    /** Returns true when AES-256-CTR is enabled and a valid key is loaded. */
-    bool message_encryption_enabled() const;
-    /** Returns the manually entered AES-256 key as 64 hexadecimal characters. */
-    QString message_encryption_key() const;
     QString notification_path(const QString &key) const;
     QString test_notification_path(const QString &key) const;
     Q_SIGNAL void test_notify(const QString &key);

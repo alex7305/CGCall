@@ -879,7 +879,6 @@ class UI_Constructor : public QMainWindow {
     QMap<int, int> m_rxFrameBlockNumbers; // freq -> block
     BandActivity m_bandActivity; // freq -> [(text, last timestamp), ...]
     QMap<int, MessageBuffer> m_messageBuffer; // freq -> (cmd, [frames, ...])
-    QMap<int, QString> m_encryptedRxBuffers; // offset -> complete ENC1 text
     int m_lastClosedMessageBufferOffset;
     QMap<QString, CallDetail>
         m_callActivity; // call -> (last freq, last timestamp)

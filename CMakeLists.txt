@@ -127,8 +127,6 @@ option(JS8_RIG_NONE_CAN_SPLIT "Allow split operation with \"None\" as rig.")
 find_package(Boost 1.77 REQUIRED)
 find_package(FFTW3      REQUIRED COMPONENTS single threads)
 find_package(Hamlib     REQUIRED)
-find_package(OpenSSL REQUIRED COMPONENTS Crypto)
-
 find_package(Qt6   6.12 REQUIRED COMPONENTS Multimedia Network SerialPort Widgets WebSockets)
 
 include_directories(${Boost_INCLUDE_DIRS})
@@ -319,7 +317,6 @@ target_sources(
   JS8_Main/TransmitTextEdit.cpp
   JS8_Main/TwoPhaseSignal.cpp
   JS8_Main/Varicode.cpp
-  JS8_Main/MessageEncryption.cpp
   JS8_Mainwindow/buildQueryMenu.cpp
   JS8_Mainwindow/checkVersion.cpp
   JS8_Mainwindow/dataSink.cpp
@@ -388,7 +385,6 @@ target_link_libraries(
   Qt::SerialPort
   Qt::Widgets
   Qt::WebSockets
-  OpenSSL::Crypto
 )
 
 #------------------------------------------------------------------------------#

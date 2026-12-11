@@ -195,8 +195,6 @@ class Varicode {
                                bool *over, int *type = nullptr,
                                int *frames = nullptr, int *msgNum = nullptr);
     static bool isAckText(QString const &text);
-    /** Returns true when text contains a recognized directed-command token. */
-    static bool isCommandText(QString const &text);
     static QString packAckText(QString const &text, QString const &mycall);
 
     // WEATHER (prefix 010) - two frames, see Varicode.cpp for the layouts.
