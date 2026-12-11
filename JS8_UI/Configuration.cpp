@@ -1832,8 +1832,7 @@ void Configuration::impl::initialize_models() {
         find_audio_devices();
     }
     ui_->auto_switch_bands_check_box->setChecked(auto_switch_bands_);
-    ui_->encryption_enabled_check_box->setChecked(true);
-    ui_->encryption_enabled_check_box->setVisible(false);
+    ui_->encryption_enabled_check_box->setChecked(message_encryption_enabled_);
     ui_->encryption_key_line_edit->setText(message_encryption_key_);
     ui_->callsign_line_edit->setText(my_callsign_);
     ui_->grid_line_edit->setText(my_grid_.toUpper());
@@ -2150,7 +2149,7 @@ void Configuration::impl::read_settings() {
     setMinimumSize(800, 400);
 
     auto_switch_bands_ = settings_->value("AutoSwitchBands", false).toBool();
-    message_encryption_enabled_ = true;
+    message_encryption_enabled_ = false;
     my_callsign_ = settings_->value("MyCall", QString{}).toString();
     my_grid_ = settings_->value("MyGrid", QString{}).toString();
     my_groups_ = settings_->value("MyGroups", QStringList{}).toStringList();
@@ -2971,7 +2970,8 @@ QStringList splitWords(QString callsString) {
 }
 
 bool Configuration::impl::validate() {
-    if (!QRegularExpression(QStringLiteral("^[0-9A-Fa-f]{64}$"))
+    if (ui_->encryption_enabled_check_box->isChecked() &&
+        !QRegularExpression(QStringLiteral("^[0-9A-Fa-f]{64}$"))
              .match(ui_->encryption_key_line_edit->text().trimmed())
              .hasMatch()) {
         JS8MessageBox::critical_message(
@@ -3189,7 +3189,8 @@ void Configuration::impl::accept() {
         return; // not accepting
     }
 
-    message_encryption_enabled_ = true;
+    message_encryption_enabled_ =
+        ui_->encryption_enabled_check_box->isChecked();
     message_encryption_key_ =
         ui_->encryption_key_line_edit->text().trimmed().toUpper();
 

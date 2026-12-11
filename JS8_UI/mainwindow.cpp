@@ -3222,15 +3222,10 @@ QString UI_Constructor::createMessageTransmitQueue(QString const &text,
     }
 
     QString messageText = text;
-    // Mk-II encrypts every application payload, including OPS and application
-    // ACK templates. Native JS8 directed commands remain in their native form.
-    if (m_txFrameCountSent == 0 && !Varicode::isCommandText(text)) {
-        if (!m_config.message_encryption_enabled()) {
-            JS8MessageBox::warning_message(
-                this, tr("Encryption key required"),
-                tr("Enter the 64-character AES-256 key in Configuration before transmitting application messages."));
-            return {};
-        }
+    if (m_txFrameCountSent == 0 && m_config.message_encryption_enabled() &&
+        !text.trimmed().startsWith(QStringLiteral("OPS "), Qt::CaseInsensitive) &&
+        !Varicode::isAckText(text) && !Varicode::isCommandText(text) &&
+        !text.contains(QStringLiteral("ENC1:"))) {
         QString plaintext = text;
         QString const mycall = m_config.my_callsign();
         if (plaintext.startsWith(mycall + QStringLiteral(":")) ||

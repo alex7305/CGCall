@@ -116,13 +116,15 @@ void UI_Constructor::processRxActivity() {
             (d.bits & Varicode::JS8CallFirst) == Varicode::JS8CallFirst;
         bool isLast = (d.bits & Varicode::JS8CallLast) == Varicode::JS8CallLast;
 
-        // Mk-II treats every non-directed, non-compound application data
-        // message as encrypted. JS8 native directed commands remain native.
         bool encryptedMessage = false;
-        if (isFirst && !d.isDirected && !d.isCompound) {
-            m_encryptedRxBuffers.insert(d.offset, d.text);
-            encryptedMessage = true;
-        } else if (!isFirst && m_encryptedRxBuffers.contains(d.offset)) {
+        if (isFirst) {
+            if (d.text.contains(QStringLiteral("ENC1:"))) {
+                m_encryptedRxBuffers.insert(d.offset, d.text);
+                encryptedMessage = true;
+            } else {
+                m_encryptedRxBuffers.remove(d.offset);
+            }
+        } else if (m_encryptedRxBuffers.contains(d.offset)) {
             m_encryptedRxBuffers[d.offset].append(d.text);
             encryptedMessage = true;
         }
@@ -132,88 +134,16 @@ void UI_Constructor::processRxActivity() {
                 continue;
             }
 
-            QString const completeMessage = m_encryptedRxBuffers.take(d.offset);
-            int const separator = completeMessage.indexOf(QLatin1Char(':'));
-            QString const senderCall = separator >= 0
-                ? completeMessage.left(separator).trimmed() : QString{};
-            QString const prefix = separator >= 0
-                ? completeMessage.left(separator + 1) + QLatin1Char(' ')
-                : QString{};
-            QString const ciphertext = separator >= 0
-                ? completeMessage.mid(separator + 1).trimmed()
-                : completeMessage.trimmed();
+            QString completeMessage = m_encryptedRxBuffers.take(d.offset);
+            int const marker = completeMessage.indexOf(QStringLiteral("ENC1:"));
             QString plaintext;
-
-            if (!m_config.message_encryption_enabled() ||
-                !MessageEncryption::decrypt(
-                    ciphertext, m_config.message_encryption_key(), &plaintext)) {
-                d.text = prefix + tr("[DECRYPTION FAILED]");
+            if (marker >= 0 && m_config.message_encryption_enabled() &&
+                MessageEncryption::decrypt(
+                    completeMessage.mid(marker),
+                    m_config.message_encryption_key(), &plaintext)) {
+                d.text = completeMessage.left(marker) + plaintext;
             } else {
-                d.text = prefix + plaintext;
-
-                // Encrypted OPS/ACK application templates arrive as ordinary
-                // JS8 data messages. Restore their existing inbox behavior
-                // only after the complete message has been decrypted.
-                CommandDetail command = {};
-                bool deliver = false;
-                QString const myId =
-                    Varicode::stationIdFromCallsign(m_config.my_callsign());
-
-                if (Varicode::isOpsText(plaintext)) {
-                    QString const packed = Varicode::packOpsText(plaintext, senderCall);
-                    quint32 fromValue = 0;
-                    quint32 toValue = 0;
-                    bool underway = false;
-                    int latMin = 0;
-                    int lonMin = 0;
-                    int course = -1;
-                    int speed = 0;
-                    if (!packed.isEmpty() && Varicode::unpackOpsFrame(
-                            packed, &fromValue, &toValue, &underway,
-                            &latMin, &lonMin, &course, &speed)) {
-                        command.from = Varicode::formatStationId(false, fromValue);
-                        command.to = toValue == 0
-                            ? QStringLiteral("ALL")
-                            : Varicode::formatStationId(true, toValue);
-                        command.cmd = QStringLiteral("OPS");
-                        deliver = toValue == 0 || command.to == myId ||
-                                  m_config.my_groups().contains(command.to);
-                    }
-                } else if (Varicode::isAckText(plaintext)) {
-                    QString const packed = Varicode::packAckText(plaintext, senderCall);
-                    bool over = false;
-                    if (!packed.isEmpty() && Varicode::unpackAckFrame(
-                            packed, &command.to, &command.from, &over)) {
-                        command.cmd = QStringLiteral("ACK");
-                        deliver = command.to == myId;
-                    }
-                }
-
-                if (deliver) {
-                    command.isCompound = false;
-                    command.isBuffered = false;
-                    command.dial = d.dial;
-                    command.offset = d.offset;
-                    command.utcTimestamp = d.utcTimestamp;
-                    command.snr = d.snr;
-                    command.bits = d.bits;
-                    command.text = plaintext;
-                    command.tdrift = d.tdrift;
-                    command.submode = d.submode;
-                    command.relayPath = command.from;
-
-                    CallDetail call = {};
-                    call.call = command.from;
-                    call.bits = command.bits;
-                    call.snr = command.snr;
-                    call.dial = command.dial;
-                    call.offset = command.offset;
-                    call.utcTimestamp = command.utcTimestamp;
-                    call.tdrift = command.tdrift;
-                    call.submode = command.submode;
-                    logCallActivity(call, false);
-                    addCommandToMyInbox(command);
-                }
+                d.text = completeMessage;
             }
         }
 
